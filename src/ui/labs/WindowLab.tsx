@@ -3,6 +3,8 @@ import { windowPresets } from '../../fixtures'
 import { densityCells, fitWindow } from '../../sim/window'
 import type { Role, Tokenizer, WindowFit, WindowPolicy } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar, TokenChips } from '../bits'
+import { LiveHonestyNotes } from '../LiveBits'
+import { useLiveSession } from '../liveSession'
 
 const POLICIES: { id: WindowPolicy; label: string }[] = [
   { id: 'drop-oldest-history', label: 'drop oldest history' },
@@ -21,10 +23,12 @@ function PolicyFit({
   title,
   fit,
   messages,
+  appSide,
 }: {
   title: string
   fit: WindowFit
   messages: { id: string; role: string; content: string }[]
+  appSide?: boolean
 }) {
   const tokenized = new Map([...fit.kept, ...fit.dropped].map((m) => [m.id, m]))
   const dropById = new Map(fit.drops.map((d) => [d.messageId, d]))
@@ -45,7 +49,7 @@ function PolicyFit({
             </div>
             {drop && (
               <div class="reason">
-                Dropped · {drop.reason} · {drop.tokenCount} tokens
+                Dropped{appSide ? ' · app-side' : ''} · {drop.reason} · {drop.tokenCount} tokens
               </div>
             )}
           </article>
@@ -64,6 +68,7 @@ export function WindowLab({
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
 }) {
+  const live = useLiveSession()
   const start = windowPresets.find((p) => p.id === initialPreset) ?? windowPresets[1]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = windowPresets.find((p) => p.id === presetId) ?? windowPresets[0]!
@@ -172,12 +177,19 @@ export function WindowLab({
       {preset.id === 'win-policy-compare' ? (
         <div class="split">
           {comparisons.map((c) => (
-            <PolicyFit key={c.id} title={c.label} fit={c.fit} messages={preset.messages} />
+            <PolicyFit
+              key={c.id}
+              title={c.label}
+              fit={c.fit}
+              messages={preset.messages}
+              appSide={live.mode !== 'simulation'}
+            />
           ))}
         </div>
       ) : (
-        <PolicyFit title="Messages" fit={fit} messages={preset.messages} />
+        <PolicyFit title="Messages" fit={fit} messages={preset.messages} appSide={live.mode !== 'simulation'} />
       )}
+      <LiveHonestyNotes windowDrops tokenization />
       <Callout title="Honesty" honesty>
         Dropped text is gone from the prompt. The model cannot see dimmed turns, even if they still appear on this
         teaching screen. Naive truncation from the start can delete the system prompt.

@@ -57,6 +57,11 @@ button.ghost { background: transparent; }
   font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px;
   font-size: 0.85rem; letter-spacing: 0.04em;
 }
+.badge.live { background: #1d4ed8; }
+.live-bar { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; }
+.live-bar p { margin: 0; flex: 1 1 16rem; }
+.live-error { color: var(--danger); font-weight: 700; }
+button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
 .meta { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; color: var(--muted); font-size: 0.95rem; }
 .meta strong { color: var(--ink); }
 

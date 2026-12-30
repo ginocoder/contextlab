@@ -5,6 +5,9 @@ import { teachingDistribution } from '../../sim/teaching'
 import { tokenize } from '../../sim/tokenize'
 import type { Tokenizer } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar, ProbBars } from '../bits'
+import { LiveHonestyNotes, LiveLogprobCharts, LiveOutput, useLiveCall } from '../LiveBits'
+import { toProviderMessages } from '../liveClient'
+import { useLiveSession } from '../liveSession'
 
 function cardsToText(cards: OrderingCard[]): string {
   return cards.map((c) => `[${c.role}]\n${c.content}`).join('\n\n')
@@ -31,6 +34,8 @@ export function OrderLab({
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
 }) {
+  const live = useLiveSession()
+  const liveCall = useLiveCall()
   const start = orderingPresets.find((p) => p.id === initialPreset) ?? orderingPresets[0]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = orderingPresets.find((p) => p.id === presetId) ?? orderingPresets[0]!
@@ -46,6 +51,10 @@ export function OrderLab({
   useEffect(() => {
     onBudget(tokens.length, 48)
   }, [tokens.length, onBudget])
+  const clearLive = liveCall.clear
+  useEffect(() => {
+    clearLive()
+  }, [presetId, flat, clearLive])
 
   const distA = teachingDistribution({
     tokenizer,
@@ -171,34 +180,103 @@ export function OrderLab({
       <p class="small">
         Drag a card onto another card to reorder. Focused card index {focus + 1}. Arrow up / arrow down also reorders.
       </p>
-      <div class="panel">
-        <h3>Salience strip — classroom illustration</h3>
-        <p class="small">
-          Later cards are drawn stronger so order is visible. This is a classroom illustration, not attention weights.
-        </p>
-        <div class="salience" aria-label="Classroom salience illustration">
-          {weights.map((w, i) => (
-            <i key={cards[i]!.id} style={{ flex: 1, opacity: 0.25 + w * 0.75 }} title={cards[i]!.title} />
-          ))}
+      {live.mode === 'simulation' && (
+        <div class="panel">
+          <h3>Salience strip — classroom illustration</h3>
+          <p class="small">
+            Later cards are drawn stronger so order is visible. This is a classroom illustration, not attention weights.
+          </p>
+          <div class="salience" aria-label="Classroom salience illustration">
+            {weights.map((w, i) => (
+              <i key={cards[i]!.id} style={{ flex: 1, opacity: 0.25 + w * 0.75 }} title={cards[i]!.title} />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+      {live.mode !== 'simulation' && (
+        <div class="panel">
+          <h3>Attention</h3>
+          <p>Attention was not returned. The salience strip is hidden in Live mode.</p>
+        </div>
+      )}
       <div class="panel">
-        <h3>Flat tokens · {tokens.length}</h3>
+        <h3>Flat tokens · {tokens.length}{live.mode !== 'simulation' ? ' · local cl100k_base' : ''}</h3>
         <p class="source">{flat}</p>
       </div>
-      <div class="split">
-        <div class="panel">
-          <h3>Order A teaching bars</h3>
-          <ProbBars bars={barsA} />
+      {live.mode === 'simulation' && (
+        <div class="split">
+          <div class="panel">
+            <h3>Order A teaching bars</h3>
+            <ProbBars bars={barsA} />
+          </div>
+          <div class="panel">
+            <h3>Current order teaching bars</h3>
+            <ProbBars bars={barsB} />
+          </div>
         </div>
-        <div class="panel">
-          <h3>Current order teaching bars</h3>
-          <ProbBars bars={barsB} />
+      )}
+      {live.mode === 'compare' && (
+        <div class="split">
+          <div class="panel">
+            <h3>Simulation</h3>
+            <p class="small">Order A teaching bars</p>
+            <ProbBars bars={barsA} />
+            <p class="small">Current order teaching bars</p>
+            <ProbBars bars={barsB} />
+          </div>
+          <div class="panel">
+            <h3>Live API</h3>
+            <button
+              type="button"
+              class="primary"
+              disabled={liveCall.pending}
+              onClick={() =>
+                liveCall.run({
+                  messages: toProviderMessages(cards.map((c) => ({ role: c.role, content: c.content }))),
+                  temperature: 0.7,
+                  top_p: 0.9,
+                  max_tokens: 32,
+                  logprobs: true,
+                })
+              }
+            >
+              Run Live
+            </button>
+            <LiveOutput result={liveCall.result} error={liveCall.error} pending={liveCall.pending} />
+            <LiveLogprobCharts result={liveCall.result} />
+          </div>
         </div>
-      </div>
-      <Callout title="Salience illustration" honesty>
-        The strip is a classroom illustration of position. It is never a readout of attention weights.
-      </Callout>
+      )}
+      {live.mode === 'live' && (
+        <div class="panel">
+          <h3>Live API</h3>
+          <p class="small">Provider seed repeatability is not guaranteed.</p>
+          <button
+            type="button"
+            class="primary"
+            disabled={liveCall.pending}
+            onClick={() =>
+              liveCall.run({
+                messages: toProviderMessages(cards.map((c) => ({ role: c.role, content: c.content }))),
+                temperature: 0.7,
+                top_p: 0.9,
+                max_tokens: 32,
+                logprobs: true,
+              })
+            }
+          >
+            Run Live
+          </button>
+          <LiveOutput result={liveCall.result} error={liveCall.error} pending={liveCall.pending} />
+          <LiveLogprobCharts result={liveCall.result} />
+        </div>
+      )}
+      {live.mode === 'simulation' && (
+        <Callout title="Salience illustration" honesty>
+          The strip is a classroom illustration of position. It is never a readout of attention weights.
+        </Callout>
+      )}
+      <LiveHonestyNotes attention tokenization />
       <ForYourCode>
         Serialize messages in the order you intend. Put rules where the model will actually see them, and compare two
         orders with the same cards.

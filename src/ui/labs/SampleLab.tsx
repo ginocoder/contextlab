@@ -6,8 +6,139 @@ import { teachingDistribution } from '../../sim/teaching'
 import type { SampleParams, SampleStep, Tokenizer } from '../../sim/types'
 import { DEFAULT_SEED, STOP_TOKEN_ID } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar, ProbBars } from '../bits'
+import { LiveHonestyNotes, LiveLogprobCharts, LiveOutput, useLiveCall } from '../LiveBits'
+import { useLiveSession } from '../liveSession'
 
-export function SampleLab({
+export function SampleLab(props: {
+  tokenizer: Tokenizer
+  onBudget: (used: number, budget: number) => void
+  initialPreset?: string
+}) {
+  const live = useLiveSession()
+  if (live.mode === 'compare') {
+    return (
+      <div class="split">
+        <div>
+          <h3>Simulation</h3>
+          <SampleLabSimulation {...props} />
+        </div>
+        <div>
+          <h3>Live API</h3>
+          <SampleLabLive {...props} />
+        </div>
+      </div>
+    )
+  }
+  if (live.mode === 'live') return <SampleLabLive {...props} />
+  return <SampleLabSimulation {...props} />
+}
+
+function SampleLabLive({
+  onBudget,
+  initialPreset,
+}: {
+  tokenizer: Tokenizer
+  onBudget: (used: number, budget: number) => void
+  initialPreset?: string
+}) {
+  const start = samplingPresets.find((p) => p.id === initialPreset) ?? samplingPresets[0]!
+  const [presetId, setPresetId] = useState(start.id)
+  const preset = samplingPresets.find((p) => p.id === presetId) ?? samplingPresets[0]!
+  const [params, setParams] = useState<SampleParams>(start.sample)
+  const [seed, setSeed] = useState(start.seed)
+  const call = useLiveCall()
+
+  useEffect(() => {
+    onBudget(0, 16)
+  }, [onBudget, presetId])
+
+  const clearLive = call.clear
+  useEffect(() => {
+    clearLive()
+  }, [presetId, params.temperature, params.topP, seed, clearLive])
+
+  return (
+    <section>
+      <h2>Sampling</h2>
+      <p class="blurb">{preset.blurb}</p>
+      <PresetBar
+        presets={samplingPresets}
+        active={preset.id}
+        onPick={(id) => {
+          const next = samplingPresets.find((p) => p.id === id)!
+          setPresetId(id)
+          setParams(next.sample)
+          setSeed(next.seed)
+        }}
+      />
+      <div class="row-controls">
+        <label>
+          Temperature{' '}
+          <input
+            type="number"
+            min={0}
+            max={2}
+            step={0.1}
+            value={params.temperature}
+            onInput={(e) => setParams({ ...params, temperature: Number((e.target as HTMLInputElement).value) })}
+            style={{ width: '5rem' }}
+          />
+        </label>
+        <label>
+          Top-k{' '}
+          <input type="number" value={params.topK ?? 8} disabled style={{ width: '5rem' }} />
+        </label>
+        <label>
+          Top-p{' '}
+          <input
+            type="number"
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={params.topP ?? 1}
+            onInput={(e) => setParams({ ...params, topP: Number((e.target as HTMLInputElement).value) })}
+            style={{ width: '5rem' }}
+          />
+        </label>
+        <label>
+          Seed{' '}
+          <input
+            type="number"
+            value={seed}
+            onInput={(e) => setSeed(Number((e.target as HTMLInputElement).value) || DEFAULT_SEED)}
+            style={{ width: '6rem' }}
+          />
+        </label>
+        <button type="button" class="primary" disabled={call.pending} onClick={() =>
+          call.run({
+            messages: [{ role: 'user', content: preset.prompt }],
+            temperature: params.temperature,
+            top_p: params.topP ?? 1,
+            seed,
+            max_tokens: 32,
+            logprobs: true,
+          })
+        }>
+          Run Live
+        </button>
+      </div>
+      <p class="small">Top-k is disabled because this provider API does not accept top-k.</p>
+      <p class="small">Provider seed repeatability is not guaranteed.</p>
+      <div class="panel">
+        <h3>Live completion</h3>
+        <LiveOutput result={call.result} error={call.error} pending={call.pending} />
+        <LiveLogprobCharts result={call.result} />
+      </div>
+      <LiveHonestyNotes tokenization attention />
+      <Callout title="Honesty" honesty>
+        Live probabilities appear only when the provider returns logprobs. Simulation teaching bars stay hidden while
+        the badge says Live API.
+      </Callout>
+    </section>
+  )
+}
+
+function SampleLabSimulation({
   tokenizer,
   onBudget,
   initialPreset,

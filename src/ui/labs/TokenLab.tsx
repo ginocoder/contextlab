@@ -3,6 +3,7 @@ import { tokenizationPresets } from '../../fixtures'
 import { tokenize } from '../../sim/tokenize'
 import type { Tokenizer } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar, TokenChips, useDebounced, wordCount } from '../bits'
+import { LiveHonestyNotes } from '../LiveBits'
 
 export function TokenLab({
   tokenizer,
@@ -104,6 +105,7 @@ export function TokenLab({
         </p>
         <TokenChips tokens={compareTokens} active={null} onHover={() => undefined} />
       </div>
+      <LiveHonestyNotes tokenization />
       <Callout title="Cost strip">
         Tokens per 100 characters makes short and long strings comparable. APIs bill and fill windows by tokens.
       </Callout>

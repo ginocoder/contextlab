@@ -13,4 +13,6 @@ npm run preview
 
 Optional base path: `VITE_BASE=/contextlab/ npm run build`
 
-Phases 1–3 only. No live provider, no API keys, no server.
+`npm run dev` and `npm run preview` stay fully usable with no `.env` and no server. Simulation needs no key.
+
+Optional Live mode: copy `.env.example` to `.env`, set the provider values, then `npm run build` and `node server/index.mjs`, or `npm run dev:live` during development. The browser never receives the provider key.

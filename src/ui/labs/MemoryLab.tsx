@@ -5,6 +5,8 @@ import { retrieve } from '../../sim/retrieve'
 import { fitWindow } from '../../sim/window'
 import type { RetrievalInsert, Tokenizer } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar } from '../bits'
+import { LiveHonestyNotes } from '../LiveBits'
+import { useLiveSession } from '../liveSession'
 
 export function MemoryLab({
   tokenizer,
@@ -15,6 +17,7 @@ export function MemoryLab({
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
 }) {
+  const live = useLiveSession()
   const start = memoryPresets.find((p) => p.id === initialPreset) ?? memoryPresets[0]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = memoryPresets.find((p) => p.id === presetId) ?? memoryPresets[0]!
@@ -117,7 +120,7 @@ export function MemoryLab({
         </label>
       </div>
       <div class="panel">
-        <h3>Scores · local retrieval scorer</h3>
+        <h3>Scores · local retrieval scorer{live.mode !== 'simulation' ? ' · local' : ''}</h3>
         <p class="small">Query: {preset.query}</p>
         {ranked.map((h) => (
           <div key={h.chunk.id} class="msg">
@@ -158,7 +161,11 @@ export function MemoryLab({
               <article key={m.id} class={`msg ${m.role}${dropped ? ' dropped' : ''}`}>
                 <div class="role">{m.role}</div>
                 {m.content}
-                {dropped && <div class="reason">Dropped · {dropped.reason}</div>}
+                {dropped && (
+                  <div class="reason">
+                    Dropped{live.mode !== 'simulation' ? ' · app-side' : ''} · {dropped.reason}
+                  </div>
+                )}
               </article>
             )
           })}
@@ -169,6 +176,7 @@ export function MemoryLab({
           {preset.honesty}
         </Callout>
       )}
+      <LiveHonestyNotes retrieval windowDrops tokenization />
       <Callout title="Local retrieval scorer" honesty>
         Scores are lexical cosine, with a character 3-gram fallback when a chunk shares no words with the query. No
         embeddings and no network lookup. Hits below the minimum score are not inserted.
