@@ -1,8 +1,30 @@
+# Dependencies and build output
 node_modules
 dist
+dist-ssr
 .vite
-*.local
 coverage
-.DS_Store
-.env
+*.tsbuildinfo
 
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs and local scratch
+*.log
+npm-debug.log*
+scratch/
+.scratch/
+tmp/
+.cache/
+playwright-report/
+test-results/
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

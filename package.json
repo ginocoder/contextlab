@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "ContextLab — classroom simulation of LLM context assembly, with optional live provider proxy",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "dev:live": "node server/dev-live.mjs",

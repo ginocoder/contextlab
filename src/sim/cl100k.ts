@@ -1,7 +1,7 @@
 import type { Tokenizer } from './types'
 
 type TiktokenLike = {
-  encode(text: string): number[]
+  encode(text: string, allowedSpecial: string[], disallowedSpecial: Set<string>): number[]
   decode(ids: number[]): string
   textMap: Map<number, Uint8Array>
 }
@@ -9,9 +9,12 @@ type TiktokenLike = {
 let cached: Tokenizer | null = null
 let loading: Promise<Tokenizer> | null = null
 
+/** Empty, so text such as `<|endoftext|>` is encoded as ordinary text instead of throwing. */
+const NO_DISALLOWED_SPECIAL = new Set<string>()
+
 function wrap(enc: TiktokenLike): Tokenizer {
   return {
-    encode: (text) => enc.encode(text),
+    encode: (text) => enc.encode(text, [], NO_DISALLOWED_SPECIAL),
     decode: (ids) => enc.decode(ids),
     tokenBytes: (id) => {
       const bytes = enc.textMap.get(id)
