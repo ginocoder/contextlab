@@ -95,7 +95,7 @@ async function startLive(cwd) {
   return { origin: `http://${HOST}:${server.address().port}`, mock, mockOptions, logs }
 }
 
-async function openPage(browser, origin) {
+async function openPage(browser, origin, path = '/?mode=advanced', heading = 'Tokenization') {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   const page = await context.newPage()
   page.setDefaultTimeout(TIMEOUT)
@@ -110,9 +110,9 @@ async function openPage(browser, origin) {
   })
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
   const probed = page.waitForResponse((res) => res.url().endsWith('/api/live/status'))
-  await page.goto(`${origin}/`)
+  await page.goto(`${origin}${path}`)
   await probed
-  await page.locator('h2', { hasText: 'Tokenization' }).waitFor()
+  await page.locator('h2', { hasText: heading }).waitFor()
   return { context, page, errors, external }
 }
 
@@ -121,6 +121,165 @@ const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const badge = (page) => page.locator('header .badge').textContent()
 const stage = (page, title) => page.locator('.stage', { has: page.locator('h3', { hasText: title }) })
 const bodyText = (page) => page.locator('body').innerText()
+
+const modeRadio = (page, name) => page.getByRole('radiogroup', { name: 'View mode' }).getByRole('radio', { name })
+const lessonHeading = (page, name) => page.getByRole('heading', { level: 2, name, exact: true }).waitFor()
+const openLesson = (page, name) => page.getByRole('navigation', { name: 'Lessons' }).getByRole('button', { name }).click()
+
+const expectSlide = (page, n) => page.locator('.simple-slide-count', { hasText: `Slide ${n} of 3` }).waitFor()
+const goSlide = async (page, n) => {
+  await page.locator('.simple-slides button').nth(n - 1).click()
+  await expectSlide(page, n)
+}
+
+async function assertPinnedHeader(page, label) {
+  const original = page.viewportSize()
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 500 })
+    const m = await page.evaluate(() => {
+      window.scrollTo(0, 400)
+      const header = document.querySelector('header.top')
+      const box = header.getBoundingClientRect()
+      const visible = ['.brand', '.badge', '[role="radiogroup"]'].every((sel) => {
+        const el = header.querySelector(sel)
+        const r = el.getBoundingClientRect()
+        return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+      })
+      const h2 = document.querySelector('h2')
+      const result = {
+        scrolled: scrollY,
+        top: box.top,
+        height: box.height,
+        visible,
+        margin: parseFloat(getComputedStyle(h2).scrollMarginTop),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      }
+      h2.scrollIntoView({ block: 'start' })
+      result.clear = h2.getBoundingClientRect().top >= box.bottom
+      window.scrollTo(0, 0)
+      return result
+    })
+    const where = `${label} at ${width}px: ${JSON.stringify(m)}`
+    assert.ok(m.scrolled > 100, where)
+    assert.equal(m.top, 0, where)
+    assert.ok(m.visible, where)
+    assert.ok(m.height <= (width === 390 ? 140 : 80), where)
+    assert.ok(m.margin >= m.height && m.clear, where)
+    assert.ok(m.overflow <= 0, where)
+  }
+  await page.setViewportSize(original)
+}
+
+async function smokeSimple(browser, origin) {
+  const { context, page, errors, external } = await openPage(browser, origin, '/', 'Tokens')
+  assert.equal(await modeRadio(page, 'Simple').getAttribute('aria-checked'), 'true')
+  assert.equal(await page.locator('.simple-progress button').count(), 6)
+  assert.equal(await page.getByLabel('Live mode').count(), 0)
+  pass('simple: / lands in Simple with six steps and no Live toggle')
+
+  await expectSlide(page, 1)
+  await page.locator('.simple-model').waitFor()
+  assert.equal(await page.locator('textarea').isVisible(), false)
+  await button(page, 'Next →').click()
+  await expectSlide(page, 2)
+  await button(page, '← Back').click()
+  await expectSlide(page, 1)
+  await page.keyboard.press('ArrowRight')
+  await expectSlide(page, 2)
+  await page.getByLabel('Your text').fill('Smoke test sentence')
+  await page.locator('.simple-tokens', { hasText: 'Smoke' }).waitFor()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  await expectSlide(page, 2)
+  await goSlide(page, 3)
+  assert.equal(await page.locator('.simple-cite a').getAttribute('target'), '_blank')
+  pass('simple: slides move with Next, Back, arrow keys, and the indicator; typing keeps its arrow keys')
+
+  await button(page, 'Tokens, the pieces of text a model reads').click()
+  await page.getByText('1 of 6 lessons completed').waitFor()
+  await page.getByRole('button', { name: /Continue to Context window/ }).click()
+  await lessonHeading(page, 'Context window')
+  await expectSlide(page, 1)
+  pass('simple: completed the first lesson and moved on')
+
+  await openLesson(page, 'Prompt order')
+  await goSlide(page, 2)
+  const cards = page.locator('[data-simple-card]')
+  const order = () => cards.evaluateAll((els) => els.map((el) => el.dataset.simpleCard).join(','))
+  assert.equal(await order(), 'chat,mem,q,rules')
+  await cards.first().focus()
+  await page.keyboard.press('ArrowDown')
+  await page.waitForFunction(() => document.querySelector('[data-simple-card]')?.dataset.simpleCard === 'mem')
+  await page.keyboard.press('ArrowRight')
+  await expectSlide(page, 2)
+  await cards.nth(3).scrollIntoViewIfNeeded()
+  const from = await cards.nth(0).boundingBox()
+  const to = await cards.nth(2).boundingBox()
+  await page.mouse.move(from.x + 20, from.y + from.height - 8)
+  await page.mouse.down()
+  await page.mouse.move(to.x + 20, to.y + to.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await page.waitForFunction(() => document.querySelectorAll('[data-simple-card]')[2]?.dataset.simpleCard === 'mem')
+  pass('simple: Prompt order cards move by keyboard and drag')
+
+  await openLesson(page, 'Put it together')
+  await page.getByText('Step 6 of 6').waitFor()
+  await goSlide(page, 2)
+  assert.equal(await page.locator('.simple-reply').textContent(), SIM_SHORT)
+  await assertPinnedHeader(page, 'Simple header')
+  await goSlide(page, 3)
+  await button(page, 'A repeatable classroom simulation').click()
+  await page.getByText('2 of 6 lessons completed').waitFor()
+  pass('simple: completed step 6 "Put it together"')
+  await goSlide(page, 2)
+
+  await button(page, 'Needs a note').click()
+  await page.getByLabel('Your question').fill('Where is the handbook?')
+  await goSlide(page, 3)
+  await button(page, 'See the full lab').click()
+  await lessonHeading(page, 'Full Pipeline')
+  await assertPinnedHeader(page, 'Advanced header')
+  pass('header: stays pinned, compact, and clear of content at 1280px and 390px in both modes')
+  assert.equal(await page.locator('textarea').inputValue(), 'Where is the handbook?')
+  await page.locator('textarea').fill('Edited in Advanced')
+  await modeRadio(page, 'Advanced').focus()
+  await page.keyboard.press('ArrowLeft')
+  await lessonHeading(page, 'Put it together')
+  const ring = await modeRadio(page, 'Simple').evaluate((el) => el === document.activeElement && getComputedStyle(el).outlineStyle)
+  assert.equal(ring, 'solid')
+  await expectSlide(page, 3)
+  await page.locator('.tour-q button.correct').waitFor()
+  await goSlide(page, 2)
+  assert.equal(await page.getByLabel('Your question').inputValue(), 'Edited in Advanced')
+  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'contextlab.mode': 'simple' })
+  pass('simple: switching to Advanced and back keeps the lesson and its inputs')
+
+  assert.deepEqual(errors, [], 'console or page errors')
+  assert.deepEqual(external, [], 'external requests')
+  pass('simple: 0 console/page errors, 0 external requests')
+  await context.close()
+}
+
+async function smokeSimpleLive(browser, { origin, mockOptions }) {
+  mockOptions.mode = 'nologprobs'
+  const { context, page, errors, external } = await openPage(browser, origin, '/', 'Tokens')
+  await page.getByLabel('Live mode').waitFor()
+  assert.equal(await page.getByLabel('Live mode').isChecked(), false)
+  await page.getByLabel('Live mode').check()
+  await page.locator('header .badge', { hasText: 'Live API' }).waitFor()
+  await openLesson(page, 'Put it together')
+  await goSlide(page, 2)
+  await assertPinnedHeader(page, 'Simple Live header')
+  await button(page, 'Ask the live model').click()
+  await page.locator('.simple-reply', { hasText: LIVE_REPLY }).waitFor()
+  await page.getByText('so the chart is hidden').waitFor()
+  assert.equal(await page.locator('.bars').count(), 0)
+  assert.ok(!(await bodyText(page)).includes(SIM_SHORT))
+  assert.deepEqual(errors, [], 'console or page errors')
+  assert.deepEqual(external, [], 'external requests')
+  pass('simple live: toggle starts off, Live reply renders, missing chart stays hidden')
+  await context.close()
+}
 
 async function smokeSimulation(browser, origin) {
   const { context, page, errors, external } = await openPage(browser, origin)
@@ -271,11 +430,13 @@ try {
 
   const staticOrigin = await startStatic(dist)
   console.log(`Static preview: ${staticOrigin}`)
+  await smokeSimple(browser, staticOrigin)
   await smokeSimulation(browser, staticOrigin)
 
   const live = await startLive(emptyDir)
   console.log(`Live server: ${live.origin}`)
   await smokeLive(browser, live)
+  await smokeSimpleLive(browser, live)
 } catch (err) {
   failed = true
   console.error(`FAIL ${err?.stack || err}`)

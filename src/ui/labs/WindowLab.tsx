@@ -5,6 +5,7 @@ import type { Role, Tokenizer, WindowFit, WindowPolicy } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar, TokenChips } from '../bits'
 import { LiveHonestyNotes } from '../LiveBits'
 import { useLiveSession } from '../liveSession'
+import { useLabReport, type LabSync } from '../sharedState'
 
 const POLICIES: { id: WindowPolicy; label: string }[] = [
   { id: 'drop-oldest-history', label: 'drop oldest history' },
@@ -63,16 +64,19 @@ export function WindowLab({
   tokenizer,
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'windows'>
 }) {
   const live = useLiveSession()
-  const start = windowPresets.find((p) => p.id === initialPreset) ?? windowPresets[1]!
+  const start = windowPresets.find((p) => p.id === (sync?.initial?.presetId ?? initialPreset)) ?? windowPresets[1]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = windowPresets.find((p) => p.id === presetId) ?? windowPresets[0]!
-  const [policy, setPolicy] = useState<WindowPolicy>(start.policy)
+  const [policy, setPolicy] = useState<WindowPolicy>(sync?.initial?.policy ?? start.policy)
+  useLabReport(sync, { presetId, policy })
   const fit = useMemo(
     () => fitWindow(preset.messages, tokenizer, { ...preset, policy }),
     [preset, tokenizer, policy],

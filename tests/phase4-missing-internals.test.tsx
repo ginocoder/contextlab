@@ -93,6 +93,7 @@ function compareToggle() {
 }
 
 async function mountApp() {
+  window.history.replaceState(null, '', '/?mode=advanced')
   host = document.createElement('div')
   document.body.appendChild(host)
   render(<App />, host)

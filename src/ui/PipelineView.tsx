@@ -7,11 +7,13 @@ import { Callout, ForYourCode, PresetBar, ProbBars, TokenChips, useDebounced } f
 import { LiveHonestyNotes, LiveLogprobCharts, LiveOutput, useLiveCall } from './LiveBits'
 import { toProviderMessages } from './liveClient'
 import { useLiveSession } from './liveSession'
+import { useLabReport, type LabSync } from './sharedState'
 
 export function PipelineView(props: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'pipeline'>
 }) {
   const live = useLiveSession()
   if (live.mode === 'compare') {
@@ -23,7 +25,7 @@ export function PipelineView(props: {
         </div>
         <div>
           <h3>Live API</h3>
-          <PipelineLive {...props} />
+          <PipelineLive {...props} sync={undefined} />
         </div>
       </div>
     )
@@ -36,15 +38,18 @@ function PipelineLive({
   tokenizer,
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'pipeline'>
 }) {
-  const [presetId, setPresetId] = useState(initialPreset ?? pipelinePresets[0]!.id)
+  const [presetId, setPresetId] = useState(sync?.initial?.presetId ?? initialPreset ?? pipelinePresets[0]!.id)
   const preset = pipelinePresets.find((p) => p.id === presetId) ?? pipelinePresets[0]!
-  const [text, setText] = useState(preset.userText)
-  const [insert, setInsert] = useState<RetrievalInsert>(preset.insert)
+  const [text, setText] = useState(sync?.initial?.text ?? preset.userText)
+  const [insert, setInsert] = useState<RetrievalInsert>(sync?.initial?.insert ?? preset.insert)
+  useLabReport(sync, { presetId, text, insert })
   const debounced = useDebounced(text, 180)
   const call = useLiveCall()
 
@@ -193,15 +198,18 @@ function PipelineSimulation({
   tokenizer,
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'pipeline'>
 }) {
-  const [presetId, setPresetId] = useState(initialPreset ?? pipelinePresets[0]!.id)
+  const [presetId, setPresetId] = useState(sync?.initial?.presetId ?? initialPreset ?? pipelinePresets[0]!.id)
   const preset = pipelinePresets.find((p) => p.id === presetId) ?? pipelinePresets[0]!
-  const [text, setText] = useState(preset.userText)
-  const [insert, setInsert] = useState<RetrievalInsert>(preset.insert)
+  const [text, setText] = useState(sync?.initial?.text ?? preset.userText)
+  const [insert, setInsert] = useState<RetrievalInsert>(sync?.initial?.insert ?? preset.insert)
+  useLabReport(sync, { presetId, text, insert })
   const debounced = useDebounced(text, 180)
 
   const result = useMemo(

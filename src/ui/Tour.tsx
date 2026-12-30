@@ -1,5 +1,5 @@
-import { useState } from 'preact/hooks'
-import { pipelinePresets, tourStops } from '../fixtures'
+import { useEffect, useState } from 'preact/hooks'
+import { pipelinePresets, tourStops, type TourStop } from '../fixtures'
 import type { Tokenizer } from '../sim/types'
 import { TokenLab } from './labs/TokenLab'
 import { WindowLab } from './labs/WindowLab'
@@ -12,14 +12,19 @@ export function Tour({
   tokenizer,
   onBudget,
   onSkip,
+  onStop,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   onSkip: () => void
+  onStop?: (stop: TourStop) => void
 }) {
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const stop = tourStops[i]!
+  useEffect(() => {
+    onStop?.(stop)
+  }, [stop, onStop])
 
   function go(next: number) {
     setI(next)

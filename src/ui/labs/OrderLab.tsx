@@ -8,6 +8,7 @@ import { Callout, ForYourCode, PresetBar, ProbBars } from '../bits'
 import { LiveHonestyNotes, LiveLogprobCharts, LiveOutput, useLiveCall } from '../LiveBits'
 import { toProviderMessages } from '../liveClient'
 import { useLiveSession } from '../liveSession'
+import { useLabReport, type LabSync } from '../sharedState'
 
 function cardsToText(cards: OrderingCard[]): string {
   return cards.map((c) => `[${c.role}]\n${c.content}`).join('\n\n')
@@ -29,17 +30,20 @@ export function OrderLab({
   tokenizer,
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'ordering'>
 }) {
   const live = useLiveSession()
   const liveCall = useLiveCall()
-  const start = orderingPresets.find((p) => p.id === initialPreset) ?? orderingPresets[0]!
+  const start = orderingPresets.find((p) => p.id === (sync?.initial?.presetId ?? initialPreset)) ?? orderingPresets[0]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = orderingPresets.find((p) => p.id === presetId) ?? orderingPresets[0]!
-  const [cards, setCards] = useState<OrderingCard[]>(start.cardsA)
+  const [cards, setCards] = useState<OrderingCard[]>(sync?.initial?.cards ?? start.cardsA)
+  useLabReport(sync, { presetId, cards })
   const [focus, setFocus] = useState(0)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dropTarget, setDropTarget] = useState<number | null>(null)

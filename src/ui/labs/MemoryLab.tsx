@@ -7,24 +7,28 @@ import type { RetrievalInsert, Tokenizer } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar } from '../bits'
 import { LiveHonestyNotes } from '../LiveBits'
 import { useLiveSession } from '../liveSession'
+import { useLabReport, type LabSync } from '../sharedState'
 
 export function MemoryLab({
   tokenizer,
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'memory'>
 }) {
   const live = useLiveSession()
-  const start = memoryPresets.find((p) => p.id === initialPreset) ?? memoryPresets[0]!
+  const start = memoryPresets.find((p) => p.id === (sync?.initial?.presetId ?? initialPreset)) ?? memoryPresets[0]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = memoryPresets.find((p) => p.id === presetId) ?? memoryPresets[0]!
-  const [topK, setTopK] = useState(start.topK)
-  const [minScore, setMinScore] = useState(start.minScore)
-  const [memoryOff, setMemoryOff] = useState(Boolean(start.memoryOff))
-  const [insert, setInsert] = useState<RetrievalInsert>(start.insert)
+  const [topK, setTopK] = useState(sync?.initial?.topK ?? start.topK)
+  const [minScore, setMinScore] = useState(sync?.initial?.minScore ?? start.minScore)
+  const [memoryOff, setMemoryOff] = useState(sync?.initial?.memoryOff ?? Boolean(start.memoryOff))
+  const [insert, setInsert] = useState<RetrievalInsert>(sync?.initial?.insert ?? start.insert)
+  useLabReport(sync, { presetId, topK, minScore, memoryOff, insert })
   const [open, setOpen] = useState<string | null>(null)
 
   const retrieval = useMemo(

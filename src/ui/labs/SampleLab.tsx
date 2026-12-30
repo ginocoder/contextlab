@@ -8,11 +8,13 @@ import { DEFAULT_SEED, STOP_TOKEN_ID } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar, ProbBars } from '../bits'
 import { LiveHonestyNotes, LiveLogprobCharts, LiveOutput, useLiveCall } from '../LiveBits'
 import { useLiveSession } from '../liveSession'
+import { useLabReport, type LabSync } from '../sharedState'
 
 export function SampleLab(props: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'sampling'>
 }) {
   const live = useLiveSession()
   if (live.mode === 'compare') {
@@ -24,7 +26,7 @@ export function SampleLab(props: {
         </div>
         <div>
           <h3>Live API</h3>
-          <SampleLabLive {...props} />
+          <SampleLabLive {...props} sync={undefined} />
         </div>
       </div>
     )
@@ -36,16 +38,19 @@ export function SampleLab(props: {
 function SampleLabLive({
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'sampling'>
 }) {
-  const start = samplingPresets.find((p) => p.id === initialPreset) ?? samplingPresets[0]!
+  const start = samplingPresets.find((p) => p.id === (sync?.initial?.presetId ?? initialPreset)) ?? samplingPresets[0]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = samplingPresets.find((p) => p.id === presetId) ?? samplingPresets[0]!
-  const [params, setParams] = useState<SampleParams>(start.sample)
-  const [seed, setSeed] = useState(start.seed)
+  const [params, setParams] = useState<SampleParams>(sync?.initial?.params ?? start.sample)
+  const [seed, setSeed] = useState(sync?.initial?.seed ?? start.seed)
+  useLabReport(sync, { presetId, params, seed })
   const call = useLiveCall()
 
   useEffect(() => {
@@ -142,19 +147,22 @@ function SampleLabSimulation({
   tokenizer,
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'sampling'>
 }) {
-  const start = samplingPresets.find((p) => p.id === initialPreset) ?? samplingPresets[0]!
+  const start = samplingPresets.find((p) => p.id === (sync?.initial?.presetId ?? initialPreset)) ?? samplingPresets[0]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = samplingPresets.find((p) => p.id === presetId) ?? samplingPresets[0]!
-  const [params, setParams] = useState<SampleParams>(start.sample)
-  const [seed, setSeed] = useState(start.seed)
+  const [params, setParams] = useState<SampleParams>(sync?.initial?.params ?? start.sample)
+  const [seed, setSeed] = useState(sync?.initial?.seed ?? start.seed)
+  useLabReport(sync, { presetId, params, seed })
   const [generated, setGenerated] = useState('')
   const [history, setHistory] = useState<SampleStep[]>([])
-  const rngRef = useRef(mulberry32(start.seed))
+  const rngRef = useRef(mulberry32(seed))
 
   const dist = useMemo(
     () =>

@@ -4,21 +4,25 @@ import { tokenize } from '../../sim/tokenize'
 import type { Tokenizer } from '../../sim/types'
 import { Callout, ForYourCode, PresetBar, TokenChips, useDebounced, wordCount } from '../bits'
 import { LiveHonestyNotes } from '../LiveBits'
+import { useLabReport, type LabSync } from '../sharedState'
 
 export function TokenLab({
   tokenizer,
   onBudget,
   initialPreset,
+  sync,
 }: {
   tokenizer: Tokenizer
   onBudget: (used: number, budget: number) => void
   initialPreset?: string
+  sync?: LabSync<'tokenization'>
 }) {
-  const start = tokenizationPresets.find((p) => p.id === initialPreset) ?? tokenizationPresets[0]!
+  const start = tokenizationPresets.find((p) => p.id === (sync?.initial?.presetId ?? initialPreset)) ?? tokenizationPresets[0]!
   const [presetId, setPresetId] = useState(start.id)
   const preset = tokenizationPresets.find((p) => p.id === presetId) ?? tokenizationPresets[0]!
-  const [text, setText] = useState(start.text)
-  const [compare, setCompare] = useState(start.compareText ?? '')
+  const [text, setText] = useState(sync?.initial?.text ?? start.text)
+  const [compare, setCompare] = useState(sync?.initial?.compare ?? start.compareText ?? '')
+  useLabReport(sync, { presetId, text, compare })
   const [hover, setHover] = useState<number | null>(null)
   const [char, setChar] = useState<number | null>(null)
   const debounced = useDebounced(text, 180)
