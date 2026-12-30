@@ -65,7 +65,8 @@ async function readJson(res: Response): Promise<unknown> {
 
 export async function probeLiveStatus(fetchImpl: typeof fetch = fetch): Promise<LiveStatus> {
   try {
-    const res = await fetchImpl('/api/live/status', { headers: { Accept: 'application/json' } })
+    // No JSON Accept header: Vite's static fallback then answers 200 with HTML, which reads as unavailable.
+    const res = await fetchImpl('/api/live/status')
     if (!res.ok) return { liveAvailable: false }
     const data = (await readJson(res)) as LiveStatus
     if (!data || data.liveAvailable !== true) return { liveAvailable: false }

@@ -1,9 +1,10 @@
-import { execSync, spawn, type ChildProcess } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { createServer } from 'node:http'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { completeLive, probeLiveStatus } from '../src/ui/liveClient'
+import { buildProduction } from '../scripts/check-bundle.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const SECRET = 'test-live-secret-value-do-not-leak'
@@ -304,7 +305,8 @@ describe('phase 4 client fallback and secrets', () => {
   })
 
   it('scans dist client assets for secret markers', async () => {
-    execSync('npx vite build', { cwd: ROOT, stdio: 'pipe' })
+    // Forces NODE_ENV=production; vitest's NODE_ENV=test would produce a non-production bundle.
+    buildProduction()
     const dist = join(ROOT, 'dist')
     const needles = ['API_KEY', 'CONTEXTLAB_PROVIDER', 'Authorization', 'sk-']
     const findings: string[] = []
@@ -323,5 +325,5 @@ describe('phase 4 client fallback and secrets', () => {
     }
     walk(dist)
     expect(findings).toEqual([])
-  })
+  }, 60_000)
 })
