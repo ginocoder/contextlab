@@ -1,6 +1,6 @@
-# ContextLab
+# PromptStepLab
 
-ContextLab is an interactive classroom lab that shows students what happens between typing a question and getting an answer from an AI app. Learners experiment with tokens, context windows, memory retrieval, prompt order, and sampling, and see the result of each choice right away.
+PromptStepLab is an interactive classroom lab that shows students what happens between typing a question and getting an answer from an AI app. Learners experiment with tokens, context windows, memory retrieval, prompt order, and sampling, and see the result of each choice right away.
 
 By default everything runs as a simulation in the browser. It needs no API key and no account, and the same inputs always produce the same output, so a whole class sees the same results.
 
@@ -20,7 +20,7 @@ By default everything runs as a simulation in the browser. It needs no API key a
 - **Simple** is the default. It is a guided path of six lessons. Each lesson has three slides: **The idea**, **Try it**, and **Wrap up**, which ends with a short check and a link to a related research paper. Move between slides with Back and Next, the slide indicator, or the left and right arrow keys.
 - **Advanced** opens the full labs with more controls and presets, the complete pipeline, and a guided tour.
 
-The switch in the header moves between the two and keeps the current inputs. The choice is saved in the browser under `contextlab.mode`. Instructors can share a link with `?mode=simple` or `?mode=advanced` to choose the starting view.
+The switch in the header moves between the two and keeps the current inputs. The choice is saved in the browser under `promptsteplab.mode`. If that key is missing, a previously saved `contextlab.mode` value is read once and then stored under the new key. Instructors can share a link with `?mode=simple` or `?mode=advanced` to choose the starting view.
 
 ## Run the offline simulation
 
@@ -40,7 +40,7 @@ npm run build
 npm run preview
 ```
 
-The build goes to `dist/`, and `npm run preview` serves it at <http://127.0.0.1:4173>. To host the site under a subpath, build with `VITE_BASE=/contextlab/ npm run build`.
+The build goes to `dist/`, and `npm run preview` serves it at <http://127.0.0.1:4173>. To host the site under a subpath, build with `VITE_BASE=/promptsteplab/ npm run build`.
 
 ### What the simulation is
 
@@ -51,7 +51,7 @@ Simulation replies and probabilities come from a small teaching model that uses 
 Live mode sends the assembled prompt to a real OpenAI model through a small local Node server. The API key stays on the server and is never sent to the browser. Live mode starts switched off.
 
 1. Copy the example settings: `cp .env.example .env`
-2. Put your OpenAI API key in `CONTEXTLAB_PROVIDER_API_KEY`. The other settings are described in [`.env.example`](.env.example).
+2. Put your OpenAI API key in `PROMPTSTEPLAB_PROVIDER_API_KEY`. The other settings are described in [`.env.example`](.env.example).
 3. Start the app with the server:
 
 ```bash
@@ -77,7 +77,7 @@ npm run check:bundle  # recheck an existing dist/
 npm run smoke         # headless browser smoke test
 ```
 
-`npm run smoke` rebuilds `dist/` and walks through Simple, Advanced, and Live mode against a built-in mock provider. It runs on local ports only and never calls a real provider. It uses Playwright Chromium or an installed Chrome. If neither is found, run `npx playwright install chromium` or set `CONTEXTLAB_CHROME_PATH`.
+`npm run smoke` rebuilds `dist/` and walks through Simple, Advanced, and Live mode against a built-in mock provider. It runs on local ports only and never calls a real provider. It uses Playwright Chromium or an installed Chrome. If neither is found, run `npx playwright install chromium` or set `PROMPTSTEPLAB_CHROME_PATH`.
 
 ## Project layout
 

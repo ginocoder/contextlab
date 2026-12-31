@@ -1,5 +1,5 @@
 const FORBIDDEN = [
-  /CONTEXTLAB_PROVIDER_API_KEY/i,
+  /PROMPTSTEPLAB_PROVIDER_API_KEY/i,
   /authorization/i,
   /bearer\s+/i,
   /sk-[A-Za-z0-9]/,

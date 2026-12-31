@@ -41,7 +41,7 @@ function logprobContent(text) {
 }
 
 export function createMockProvider(options = {}) {
-  options.mode = options.mode || process.env.CONTEXTLAB_MOCK_MODE || 'logprobs'
+  options.mode = options.mode || process.env.PROMPTSTEPLAB_MOCK_MODE || 'logprobs'
   const host = options.host ?? '127.0.0.1'
   const requests = []
 
@@ -138,7 +138,7 @@ export function createMockProvider(options = {}) {
 const isDirect = process.argv[1] && process.argv[1].endsWith('mock-provider.mjs')
 if (isDirect) {
   const mock = createMockProvider()
-  const port = process.env.CONTEXTLAB_MOCK_PORT === '0' ? 0 : Number(process.env.CONTEXTLAB_MOCK_PORT) || 8790
+  const port = process.env.PROMPTSTEPLAB_MOCK_PORT === '0' ? 0 : Number(process.env.PROMPTSTEPLAB_MOCK_PORT) || 8790
   mock.listen(port).then(({ baseUrl }) => {
     console.log(`mock provider ${baseUrl}`)
   })

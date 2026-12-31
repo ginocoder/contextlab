@@ -47,7 +47,7 @@ async function waitFor(url: string, attempts = 40) {
 async function startMock(mode = 'logprobs') {
   const child = spawn(process.execPath, ['server/mock-provider.mjs'], {
     cwd: ROOT,
-    env: { ...process.env, CONTEXTLAB_MOCK_PORT: '0', CONTEXTLAB_MOCK_MODE: mode },
+    env: { ...process.env, PROMPTSTEPLAB_MOCK_PORT: '0', PROMPTSTEPLAB_MOCK_MODE: mode },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   const logs: string[] = []
@@ -86,8 +86,8 @@ async function startLive(env: Record<string, string>) {
     cwd: ROOT,
     env: {
       ...process.env,
-      CONTEXTLAB_PORT: '0',
-      CONTEXTLAB_HOST: '127.0.0.1',
+      PROMPTSTEPLAB_PORT: '0',
+      PROMPTSTEPLAB_HOST: '127.0.0.1',
       ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -128,10 +128,10 @@ async function startLive(env: Record<string, string>) {
 
 function configuredEnv(mockBase: string, extra: Record<string, string> = {}) {
   return {
-    CONTEXTLAB_PROVIDER_API_KEY: SECRET,
-    CONTEXTLAB_PROVIDER_BASE_URL: mockBase,
-    CONTEXTLAB_PROVIDER_MODEL: 'mock-classroom',
-    CONTEXTLAB_ALLOW_LOOPBACK_PROVIDER: '1',
+    PROMPTSTEPLAB_PROVIDER_API_KEY: SECRET,
+    PROMPTSTEPLAB_PROVIDER_BASE_URL: mockBase,
+    PROMPTSTEPLAB_PROVIDER_MODEL: 'mock-classroom',
+    PROMPTSTEPLAB_ALLOW_LOOPBACK_PROVIDER: '1',
     ...extra,
   }
 }
@@ -153,9 +153,9 @@ function assertLogsSafe(logs: string[]) {
 describe('phase 4 live status', () => {
   it('reports unconfigured status without config details', async () => {
     const live = await startLive({
-      CONTEXTLAB_PROVIDER_API_KEY: '',
-      CONTEXTLAB_PROVIDER_BASE_URL: 'https://api.openai.com/v1',
-      CONTEXTLAB_PROVIDER_MODEL: 'gpt-4o-mini',
+      PROMPTSTEPLAB_PROVIDER_API_KEY: '',
+      PROMPTSTEPLAB_PROVIDER_BASE_URL: 'https://api.openai.com/v1',
+      PROMPTSTEPLAB_PROVIDER_MODEL: 'gpt-4o-mini',
     })
     const res = await fetch(`${live.baseUrl}/api/live/status`)
     expect(res.status).toBe(200)
@@ -169,7 +169,7 @@ describe('phase 4 live status', () => {
     expect(complete.status).toBe(503)
     const err = await complete.json()
     expect(err.error).toMatch(/unavailable/i)
-    expect(JSON.stringify(err)).not.toContain('CONTEXTLAB')
+    expect(JSON.stringify(err)).not.toContain('PROMPTSTEPLAB')
     expect(JSON.stringify(body)).not.toContain('openai')
   })
 
@@ -243,7 +243,7 @@ describe('phase 4 live complete', () => {
 
   it('rejects an oversized request', async () => {
     const mock = await startMock()
-    const live = await startLive(configuredEnv(mock.baseUrl, { CONTEXTLAB_MAX_BODY_BYTES: '1024' }))
+    const live = await startLive(configuredEnv(mock.baseUrl, { PROMPTSTEPLAB_MAX_BODY_BYTES: '1024' }))
     const huge = 'x'.repeat(4000)
     const res = await fetch(`${live.baseUrl}/api/live/complete`, {
       method: 'POST',
@@ -257,7 +257,7 @@ describe('phase 4 live complete', () => {
 
   it('rate-limits complete requests', async () => {
     const mock = await startMock()
-    const live = await startLive(configuredEnv(mock.baseUrl, { CONTEXTLAB_RATE_LIMIT_MAX: '2' }))
+    const live = await startLive(configuredEnv(mock.baseUrl, { PROMPTSTEPLAB_RATE_LIMIT_MAX: '2' }))
     const payload = {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -308,7 +308,7 @@ describe('phase 4 client fallback and secrets', () => {
     // Forces NODE_ENV=production; vitest's NODE_ENV=test would produce a non-production bundle.
     buildProduction()
     const dist = join(ROOT, 'dist')
-    const needles = ['API_KEY', 'CONTEXTLAB_PROVIDER', 'Authorization', 'sk-']
+    const needles = ['API_KEY', 'PROMPTSTEPLAB_PROVIDER', 'Authorization', 'sk-']
     const findings: string[] = []
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {

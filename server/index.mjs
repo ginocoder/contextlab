@@ -336,8 +336,8 @@ export function createLiveServer(options = {}) {
 }
 
 export function startLiveServer(options = {}) {
-  const host = options.host ?? process.env.CONTEXTLAB_HOST ?? '127.0.0.1'
-  const port = Number(options.port ?? process.env.CONTEXTLAB_PORT ?? 8787)
+  const host = options.host ?? process.env.PROMPTSTEPLAB_HOST ?? '127.0.0.1'
+  const port = Number(options.port ?? process.env.PROMPTSTEPLAB_PORT ?? 8787)
   const created = createLiveServer(options)
   return new Promise((resolveListen) => {
     created.server.listen(port, host, () => {
@@ -352,6 +352,6 @@ if (isDirect) {
   const apiOnly = process.argv.includes('--api-only')
   startLiveServer({ serveDist: !apiOnly }).then(({ host, port, config }) => {
     const mode = config.liveAvailable ? 'configured' : 'unconfigured'
-    console.log(`ContextLab live server http://${host}:${port} (${mode})`)
+    console.log(`PromptStepLab live server http://${host}:${port} (${mode})`)
   })
 }
