@@ -10,7 +10,7 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const VITE_BIN = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
 
 export const SHELL_BUDGET_BYTES = 150_000
-export const SECRET_NEEDLES = ['API_KEY', 'CONTEXTLAB_PROVIDER', 'Authorization', 'sk-']
+export const SECRET_NEEDLES = ['API_KEY', 'PROMPTSTEPLAB_PROVIDER', 'Authorization', 'sk-']
 // Present only when @preact/preset-vite bundles preact/debug, as it does under NODE_ENV=test.
 const DEV_MARKER = 'Improper nesting of table'
 
@@ -26,7 +26,7 @@ export function buildProduction({ outDir = join(ROOT, 'dist'), rootBase = false 
   delete env.PROD
   if (rootBase) {
     env.VITE_BASE = '/'
-    delete env.CONTEXTLAB_BASE
+    delete env.PROMPTSTEPLAB_BASE
   }
   execFileSync(process.execPath, [VITE_BIN, 'build', '--mode', 'production', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'error'], {
     cwd: ROOT,

@@ -19,7 +19,7 @@ function fakeDist(name: string, shellJs: string, head = '') {
 
 beforeAll(() => {
   // Build outside dist/ so this file does not race the Phase 4 scan test.
-  work = mkdtempSync(join(tmpdir(), 'contextlab-bundle-'))
+  work = mkdtempSync(join(tmpdir(), 'promptsteplab-bundle-'))
   dist = buildProduction({ outDir: join(work, 'dist') })
 }, 60_000)
 

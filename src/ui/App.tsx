@@ -123,7 +123,7 @@ function AppShell() {
     <div class="shell">
       <header class="top">
         <div class="top-main">
-          <div class="brand">ContextLab</div>
+          <div class="brand">PromptStepLab</div>
           <div class="mode-row">
             <span class={`badge${live.mode === 'simulation' ? '' : ' live'}`}>{badge}</span>
             <ModeSwitch mode={mode} onChange={switchMode} />

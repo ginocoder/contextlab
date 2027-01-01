@@ -1,5 +1,5 @@
 // Headless browser smoke test. Starts and stops its own loopback servers on free ports.
-// Usage: npm run smoke   (optional: CONTEXTLAB_CHROME_PATH=/path/to/chrome)
+// Usage: npm run smoke   (optional: PROMPTSTEPLAB_CHROME_PATH=/path/to/chrome)
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,7 +28,7 @@ const pass = (message) => console.log(`PASS ${message}`)
 async function launchBrowser() {
   // Only loopback resolves, so the browser cannot reach the external network.
   const args = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--disable-background-networking', '--no-first-run']
-  const override = process.env.CONTEXTLAB_CHROME_PATH
+  const override = process.env.PROMPTSTEPLAB_CHROME_PATH
   if (override) return { browser: await chromium.launch({ executablePath: override, args }), name: override }
   const attempts = []
   if (existsSync(chromium.executablePath())) attempts.push({ name: 'Playwright Chromium', options: {} })
@@ -45,7 +45,7 @@ async function launchBrowser() {
     }
   }
   throw new Error(
-    `No headless browser could start. Run "npx playwright install chromium" or set CONTEXTLAB_CHROME_PATH.\n${failures.join('\n')}`,
+    `No headless browser could start. Run "npx playwright install chromium" or set PROMPTSTEPLAB_CHROME_PATH.\n${failures.join('\n')}`,
   )
 }
 
@@ -74,10 +74,10 @@ async function startLive(cwd) {
   const { server } = createLiveServer({
     cwd,
     env: {
-      CONTEXTLAB_PROVIDER_API_KEY: FAKE_KEY,
-      CONTEXTLAB_PROVIDER_BASE_URL: baseUrl,
-      CONTEXTLAB_PROVIDER_MODEL: 'mock-classroom',
-      CONTEXTLAB_ALLOW_LOOPBACK_PROVIDER: '1',
+      PROMPTSTEPLAB_PROVIDER_API_KEY: FAKE_KEY,
+      PROMPTSTEPLAB_PROVIDER_BASE_URL: baseUrl,
+      PROMPTSTEPLAB_PROVIDER_MODEL: 'mock-classroom',
+      PROMPTSTEPLAB_ALLOW_LOOPBACK_PROVIDER: '1',
     },
     log: (line) => logs.push(line),
   })
@@ -242,6 +242,8 @@ async function smokeSimple(browser, origin) {
   pass('header: stays pinned, compact, and clear of content at 1280px and 390px in both modes')
   assert.equal(await page.locator('textarea').inputValue(), 'Where is the handbook?')
   await page.locator('textarea').fill('Edited in Advanced')
+  // Pipeline simulation debounces Text in, and the lab reports inputs after paint.
+  await stage(page, '1. Text in').getByText('Edited in Advanced').waitFor()
   await modeRadio(page, 'Advanced').focus()
   await page.keyboard.press('ArrowLeft')
   await lessonHeading(page, 'Put it together')
@@ -251,7 +253,7 @@ async function smokeSimple(browser, origin) {
   await page.locator('.tour-q button.correct').waitFor()
   await goSlide(page, 2)
   assert.equal(await page.getByLabel('Your question').inputValue(), 'Edited in Advanced')
-  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'contextlab.mode': 'simple' })
+  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'promptsteplab.mode': 'simple' })
   pass('simple: switching to Advanced and back keeps the lesson and its inputs')
 
   assert.deepEqual(errors, [], 'console or page errors')
@@ -425,7 +427,7 @@ try {
 
   // server/index.mjs serves dist/ from the repo root, so rebuild it in production mode.
   const dist = buildProduction({ rootBase: true })
-  const emptyDir = mkdtempSync(join(tmpdir(), 'contextlab-smoke-'))
+  const emptyDir = mkdtempSync(join(tmpdir(), 'promptsteplab-smoke-'))
   cleanups.push(() => rmSync(emptyDir, { recursive: true, force: true }))
 
   const staticOrigin = await startStatic(dist)

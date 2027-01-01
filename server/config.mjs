@@ -55,14 +55,14 @@ export function completionsUrl(baseUrl) {
 }
 
 export function readLiveConfig(env = process.env) {
-  const apiKey = String(env.CONTEXTLAB_PROVIDER_API_KEY || '').trim()
-  const baseUrl = normalizeBaseUrl(env.CONTEXTLAB_PROVIDER_BASE_URL || 'https://api.openai.com/v1')
-  const model = String(env.CONTEXTLAB_PROVIDER_MODEL || 'gpt-4o-mini').trim()
-  const allowLoopback = env.CONTEXTLAB_ALLOW_LOOPBACK_PROVIDER === '1'
-  const maxBodyBytes = Number(env.CONTEXTLAB_MAX_BODY_BYTES) || DEFAULT_MAX_BODY_BYTES
-  const rateLimitMax = Number(env.CONTEXTLAB_RATE_LIMIT_MAX) || DEFAULT_RATE_LIMIT_MAX
-  const rateLimitWindowMs = Number(env.CONTEXTLAB_RATE_LIMIT_WINDOW_MS) || DEFAULT_RATE_LIMIT_WINDOW_MS
-  const timeoutMs = Number(env.CONTEXTLAB_PROVIDER_TIMEOUT_MS) || DEFAULT_PROVIDER_TIMEOUT_MS
+  const apiKey = String(env.PROMPTSTEPLAB_PROVIDER_API_KEY || '').trim()
+  const baseUrl = normalizeBaseUrl(env.PROMPTSTEPLAB_PROVIDER_BASE_URL || 'https://api.openai.com/v1')
+  const model = String(env.PROMPTSTEPLAB_PROVIDER_MODEL || 'gpt-4o-mini').trim()
+  const allowLoopback = env.PROMPTSTEPLAB_ALLOW_LOOPBACK_PROVIDER === '1'
+  const maxBodyBytes = Number(env.PROMPTSTEPLAB_MAX_BODY_BYTES) || DEFAULT_MAX_BODY_BYTES
+  const rateLimitMax = Number(env.PROMPTSTEPLAB_RATE_LIMIT_MAX) || DEFAULT_RATE_LIMIT_MAX
+  const rateLimitWindowMs = Number(env.PROMPTSTEPLAB_RATE_LIMIT_WINDOW_MS) || DEFAULT_RATE_LIMIT_WINDOW_MS
+  const timeoutMs = Number(env.PROMPTSTEPLAB_PROVIDER_TIMEOUT_MS) || DEFAULT_PROVIDER_TIMEOUT_MS
 
   const allowedBases = new Set(DEFAULT_ALLOWED_BASE_URLS.map(normalizeBaseUrl))
   const allowedModels = new Set(DEFAULT_ALLOWED_MODELS)

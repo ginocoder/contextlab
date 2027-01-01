@@ -285,7 +285,7 @@ describe('Simple lessons', () => {
     expect($('.simple-salience')).not.toBeNull()
     expect(text()).toContain('classroom illustration of position, not attention weights')
     await lesson(4)
-    expect(text()).toContain("probabilities from ContextLab's teaching model, shaped by real sampling math")
+    expect(text()).toContain("probabilities from PromptStepLab's teaching model, shaped by real sampling math")
     await input('input[type="range"]', '0')
     expect(text('.simple-bars .bar-row')).toContain('100%')
     expect(text('.simple-reply')).toBe('Request leave in the handbook portal.')

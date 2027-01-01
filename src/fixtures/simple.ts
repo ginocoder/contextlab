@@ -92,7 +92,7 @@ export const simpleLessons: SimpleLesson[] = [
       url: 'https://arxiv.org/abs/2310.08560',
     },
     check: {
-      question: 'Unless you change the setting, what does ContextLab clear out first?',
+      question: 'Unless you change the setting, what does PromptStepLab clear out first?',
       choices: ['Whatever is at the very top, even the instructions', 'A message picked at random', 'The oldest messages in the chat'],
       answer: 2,
       why: 'Older messages go first, which helps keep your instructions and latest question in view.',
@@ -122,10 +122,10 @@ export const simpleLessons: SimpleLesson[] = [
       url: 'https://arxiv.org/abs/2005.11401',
     },
     check: {
-      question: 'If your question and a note share no words, how does ContextLab look for a match?',
+      question: 'If your question and a note share no words, how does PromptStepLab look for a match?',
       choices: ['It asks an online service what you meant', 'It compares short groups of letters', 'It deletes the note'],
       answer: 1,
-      why: 'When no words match, ContextLab falls back to comparing three-letter pieces.',
+      why: 'When no words match, PromptStepLab falls back to comparing three-letter pieces.',
     },
   },
   {
@@ -157,7 +157,7 @@ export const simpleLessons: SimpleLesson[] = [
       question: 'Why didn’t you see a shaded strip in Live mode?',
       choices: ['The model ignored your cards', 'Order never matters', 'The provider did not return attention information'],
       answer: 2,
-      why: 'The provider sends back a reply without attention details, so ContextLab leaves the strip out.',
+      why: 'The provider sends back a reply without attention details, so PromptStepLab leaves the strip out.',
     },
   },
   {
@@ -226,7 +226,7 @@ export const simpleLessons: SimpleLesson[] = [
       question: 'In Live mode, where does the reply come from?',
       choices: ['The classroom simulation', 'A saved answer inside this page', 'A live AI model'],
       answer: 2,
-      why: 'ContextLab prepares the prompt here, and the live provider writes the reply.',
+      why: 'PromptStepLab prepares the prompt here, and the live provider writes the reply.',
     },
   },
 ]
@@ -263,21 +263,21 @@ export const simpleCardTitles: Record<string, string> = {
 export const simpleHonesty = {
   tokens: 'Good to know: these tokens were counted in your browser with the cl100k_base tokenizer. Other models may split the same text differently.',
   window: 'Good to know: removed messages stay on screen for you, but the model never receives them. This practice window is tiny compared with real ones.',
-  memory: 'Good to know: ContextLab finds notes in your browser by matching words, or letters when no words match. It doesn’t understand meaning or search online.',
+  memory: 'Good to know: PromptStepLab finds notes in your browser by matching words, or letters when no words match. It doesn’t understand meaning or search online.',
   paraphrase: 'This question uses different words from the leave note. Matching by spelling can miss the right note.',
   salience: 'Good to know: this shaded strip is a classroom illustration of position, not attention weights from a real model.',
-  sampling: "Good to know: these bars show probabilities from ContextLab's teaching model, shaped by real sampling math. They don’t come from a live AI model.",
+  sampling: "Good to know: these bars show probabilities from PromptStepLab's teaching model, shaped by real sampling math. They don’t come from a live AI model.",
   pipeline: 'Each example follows a written reply, so editing the question changes the prompt more than the answer.',
   fixedQuestion: 'This example has a fixed question. Choose another example to write your own.',
 }
 
 export const simpleLive = {
   tokens: 'These tokens are an estimate made in your browser with the cl100k_base tokenizer. You’ll see the provider’s own count with a Live reply when it sends one.',
-  window: 'ContextLab removes these messages on the app side before sending anything, so the provider never sees them.',
-  memory: 'Local retrieval: ContextLab found these notes in your browser. The provider didn’t search for them.',
+  window: 'PromptStepLab removes these messages on the app side before sending anything, so the provider never sees them.',
+  memory: 'Local retrieval: PromptStepLab found these notes in your browser. The provider didn’t search for them.',
   attention: 'Attention was not returned by the provider, so the shaded strip is hidden.',
   topK: 'Top-k, which narrows the pick to a few top choices, is off because this provider does not support it.',
-  seed: 'ContextLab sends a seed with each request, but the provider does not guarantee the same reply.',
+  seed: 'PromptStepLab sends a seed with each request, but the provider does not guarantee the same reply.',
   noLogprobs: 'The provider didn’t return token chances, so the chart is hidden.',
   waiting: 'Token chances will appear here only if the provider returns them.',
 }
